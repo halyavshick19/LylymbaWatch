@@ -1,0 +1,93 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String   @id @default(cuid())
+  username    String   @unique
+  email       String   @unique
+  password    String
+  displayName String
+  avatarUrl   String?
+  bannerUrl   String?
+  bio         String?
+  streamKey   String   @unique @default(cuid())
+  isLive      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  stream       Stream?
+  subscriptions   Subscription[] @relation("Subscriber")
+  subscribers     Subscription[] @relation("Streamer")
+  donations       Donation[]     @relation("Donor")
+  receivedDonations Donation[]   @relation("Streamer")
+  chatMessages    ChatMessage[]
+}
+
+model Stream {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  isLive      Boolean  @default(false)
+  viewerCount Int      @default(0)
+  thumbnailUrl String?
+  startedAt   DateTime?
+  endedAt     DateTime?
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id])
+  categoryId  String
+  category    Category @relation(fields: [categoryId], references: [id])
+  tags        Tag[]
+  createdAt   DateTime @default(now())
+}
+
+model Category {
+  id       String   @id @default(cuid())
+  name     String   @unique
+  slug     String   @unique
+  imageUrl String?
+  streams  Stream[]
+}
+
+model Tag {
+  id      String   @id @default(cuid())
+  name    String   @unique
+  streams Stream[]
+}
+
+model Subscription {
+  id           String   @id @default(cuid())
+  subscriberId String
+  streamerId   String
+  tier         Int      @default(1)
+  price        Float
+  createdAt    DateTime @default(now())
+  subscriber   User     @relation("Subscriber", fields: [subscriberId], references: [id])
+  streamer     User     @relation("Streamer", fields: [streamerId], references: [id])
+
+  @@unique([subscriberId, streamerId])
+}
+
+model Donation {
+  id        String   @id @default(cuid())
+  amount    Float
+  message   String?
+  donorId   String
+  streamerId String
+  createdAt DateTime @default(now())
+  donor     User     @relation("Donor", fields: [donorId], references: [id])
+  streamer  User     @relation("Streamer", fields: [streamerId], references: [id])
+}
+
+model ChatMessage {
+  id        String   @id @default(cuid())
+  content   String
+  userId    String
+  streamId  String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+}
